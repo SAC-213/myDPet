@@ -10,6 +10,7 @@
 #include "menuSrc/menuWidgets.hpp"
 #include "widgets/test.hpp"
 #include "widgets/pcRev.hpp"
+#include "widgets/cursorChase.hpp"
 
 constexpr int SCREEN_WIDTH = 800;
 constexpr int SCREEN_HEIGHT = 600;
@@ -118,6 +119,9 @@ int main(int argc, char const *argv[])
     Vector2 position = { 0.0f, monitorHeight - static_cast<float>(petWinH) };
     Vector2 petDrawOffset = { 0.0f, 0.0f };
 
+    CursorChaseController cursorChase;
+    CursorChaseConfig chaseConfig;
+
     while (!WindowShouldClose())
     {
         Texture2D currentTex = textures.standby;
@@ -139,6 +143,26 @@ int main(int argc, char const *argv[])
 
         isDragging = processDragging(position, petDrawOffset, stateCurrent, frameWidth, frameHeight, params.scale);
 
+        bool ctrlPressed = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
+
+        if (ctrlPressed && IsKeyPressed(KEY_P) && IsKeyPressed(KEY_C))
+        {
+            chaseConfig.maxSpeed = std::max(140.0f, params.speed * 60.0f);
+            cursorChase.setCommand(PetCommand::GO_TO_CURSOR);
+            stateCurrent = WALK;
+            currentFrame = 0;
+            animTimer = 0.0f;
+        }
+
+        if (ctrlPressed && IsKeyPressed(KEY_P) && IsKeyPressed(KEY_S) && cursorChase.isActive())
+        {
+            cursorChase.setCommand(PetCommand::NONE);
+            stateCurrent = STANDBY;
+            currentFrame = 0;
+            animTimer = 0.0f;
+            actionTimer = 0.0f;
+        }
+
         if (!isDragging)
         {
             float deltaTime = GetFrameTime();
@@ -149,6 +173,51 @@ int main(int argc, char const *argv[])
 
             int activeWinW = wasExpanded ? expandedW : petWinW;
             processMovement(position, stateCurrent, params.speed, direction, frameWidth, params.scale, activeWinW);
+
+            int activeWinW = wasExpanded ? expandedW : petWinW;
+            int activeWinH = wasExpanded ? expandedH : petWinH;
+
+            if (cursorChase.isActive()){
+                Vector2 mouseLocal = GetMousePosition();
+                Vector2 cursorScreen = { position.x + mouseLocal.x, position.y + mouseLocal.y };
+            
+                float spriteDrawW = frameWidth * params.scale;
+                float spriteDrawH = frameHeight * params.scale;
+            
+                Vector2 petCenter = {
+                    position.x + petDrawOffset.x + spriteDrawW * 0.5f,
+                    position.y + petDrawOffset.y + spriteDrawH * 0.5f
+                };
+
+                Vector2 nextCenter = cursorChase.update(petCenter, cursorScreen, deltaTime, chaseConfig);
+                position.x = nextCenter.x - (petDrawOffset.x + spriteDrawW * 0.5f);
+                position.y = nextCenter.y - (petDrawOffset.y + spriteDrawH * 0.5f);
+
+                position.x = std::clamp(position.x, 0.0f, std::max(0.0f, monitorWidth - activeWinW));
+                position.y = std::clamp(position.y, 0.0f, std::max(0.0f, monitorHeight - activeWinH));
+
+                Vector2 vel = cursorChase.getVelocity();
+                if (vel.x > 1.0f) direction = 1;
+                else if (vel.x < -1.0f) direction = -1;
+
+                stateCurrent = WALK;
+
+                if (animTimer >= frameTime){
+                    animTimer = 0.0f;
+                    currentFrame = (currentFrame + 1) % totalFrames;
+                }
+    
+                if (!cursorChase.isActive()){
+                    stateCurrent = STANDBY;
+                    currentFrame = 0;
+                    animTimer = 0.0f;
+                    actionTimer = 0.0f;
+                }
+            }
+            else{
+                processBehaviorAndAnimation(stateCurrent, direction, actionTimer, actionDuration, animTimer, frameTime, totalFrames, currentFrame);
+                processMovement(position, stateCurrent, params.speed, direction, frameWidth, params.scale, activeWinW);
+            }
         }
 
         menu.update();
