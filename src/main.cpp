@@ -9,6 +9,7 @@
 #include "raylib.h"
 #include "menuSrc/menuWidgets.hpp"
 #include "widgets/test.hpp"
+#include "widgets/pcRev.hpp"
 
 constexpr int SCREEN_WIDTH = 800;
 constexpr int SCREEN_HEIGHT = 600;
