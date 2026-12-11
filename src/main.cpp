@@ -106,6 +106,7 @@ int main(int argc, char const *argv[])
     //================================================================================================
     widgetMenu menu;
     menu.registerWidget("Circulo", std::make_shared<CircleTestWidget>(220.0f, 30.0f, 260.0f, 240.0f));
+    menu.registerWidget("Sistema PC", std::make_shared<SystemCheckWidget>(500.0f, 10.0f, 290.0f, 230.0f));
     //================================================================================================
 
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
