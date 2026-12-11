@@ -11,6 +11,7 @@
 #include "widgets/test.hpp"
 #include "widgets/pcRev.hpp"
 #include "widgets/cursorChase.hpp"
+#include "widgets/conecta4.hpp"
 
 constexpr int SCREEN_WIDTH = 800;
 constexpr int SCREEN_HEIGHT = 600;
@@ -106,8 +107,8 @@ int main(int argc, char const *argv[])
     //WIDGET REGISTER
     //================================================================================================
     widgetMenu menu;
-    menu.registerWidget("Circulo", std::make_shared<CircleTestWidget>(220.0f, 30.0f, 260.0f, 240.0f));
-    menu.registerWidget("Sistema PC", std::make_shared<SystemCheckWidget>(500.0f, 10.0f, 290.0f, 230.0f));
+    menu.registerWidget("Sistema PC", std::make_shared<SystemCheckWidget>(200.0f, 10.0f, 290.0f, 230.0f));
+    menu.registerWidget("Conecta 4", std::make_shared<Connect4Widget>(200.0f, 0.0f, 390.0f, 230.0f));
     //================================================================================================
 
     std::srand(static_cast<unsigned int>(std::time(nullptr)));
@@ -143,24 +144,14 @@ int main(int argc, char const *argv[])
 
         isDragging = processDragging(position, petDrawOffset, stateCurrent, frameWidth, frameHeight, params.scale);
 
-        bool ctrlPressed = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
-
-        if (ctrlPressed && IsKeyPressed(KEY_P) && IsKeyPressed(KEY_C))
+        if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE))
         {
             chaseConfig.maxSpeed = std::max(140.0f, params.speed * 60.0f);
             cursorChase.setCommand(PetCommand::GO_TO_CURSOR);
             stateCurrent = WALK;
             currentFrame = 0;
             animTimer = 0.0f;
-        }
-
-        if (ctrlPressed && IsKeyPressed(KEY_P) && IsKeyPressed(KEY_S) && cursorChase.isActive())
-        {
-            cursorChase.setCommand(PetCommand::NONE);
-            stateCurrent = STANDBY;
-            currentFrame = 0;
-            animTimer = 0.0f;
-            actionTimer = 0.0f;
+            std::cout << "chasing cursor..\n";
         }
 
         if (!isDragging)
@@ -174,7 +165,7 @@ int main(int argc, char const *argv[])
             int activeWinW = wasExpanded ? expandedW : petWinW;
             processMovement(position, stateCurrent, params.speed, direction, frameWidth, params.scale, activeWinW);
 
-            int activeWinW = wasExpanded ? expandedW : petWinW;
+            activeWinW = wasExpanded ? expandedW : petWinW;
             int activeWinH = wasExpanded ? expandedH : petWinH;
 
             if (cursorChase.isActive()){

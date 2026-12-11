@@ -67,7 +67,7 @@ class SystemCheckWidget : public Widget
             FILETIME idle, kernel, user;
             if (GetSystemTimes(&idle, &kernel, &user))
             {
-                unsigned long long i = ft(idle), t = ft(kernel) + ft(user);   /
+                unsigned long long i = ft(idle), t = ft(kernel) + ft(user);
                 unsigned long long dI = i - prevIdle, dT = t - prevTotal;
                 if (prevTotal != 0 && dT > 0) cpuPct = 100.0f * (1.0f - (float)dI / (float)dT);
                 prevIdle = i; prevTotal = t;
