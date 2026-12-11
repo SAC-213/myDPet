@@ -1,6 +1,4 @@
 #pragma once
-// Widget "Revision de la computadora": CPU, RAM, disco, GPU y bateria.
-// Windows: usa la API de Windows. Linux: lee /proc.
 
 #ifdef _WIN32
     #define WIN32_LEAN_AND_MEAN
@@ -23,13 +21,11 @@
 class SystemCheckWidget : public Widget
 {
     private:
-        // valores actuales
         float  cpuPct = 0.0f, ramPct = 0.0f, diskPct = 0.0f;
         double ramUsedGB = 0, ramTotalGB = 0, diskUsedGB = 0, diskTotalGB = 0;
         std::string cpuName = "Desconocido", gpuName = "Desconocida", battery = "N/D";
         double lastSample = 0.0;
 
-        // para calcular el uso de CPU entre dos muestras
         unsigned long long prevIdle = 0, prevTotal = 0;
 
         static std::string cut(const std::string& s, size_t n)
@@ -68,16 +64,14 @@ class SystemCheckWidget : public Widget
 
         void sample()
         {
-            // CPU
             FILETIME idle, kernel, user;
             if (GetSystemTimes(&idle, &kernel, &user))
             {
-                unsigned long long i = ft(idle), t = ft(kernel) + ft(user);   // kernel ya incluye idle
+                unsigned long long i = ft(idle), t = ft(kernel) + ft(user);   /
                 unsigned long long dI = i - prevIdle, dT = t - prevTotal;
                 if (prevTotal != 0 && dT > 0) cpuPct = 100.0f * (1.0f - (float)dI / (float)dT);
                 prevIdle = i; prevTotal = t;
             }
-            // RAM
             MEMORYSTATUSEX m; m.dwLength = sizeof(m);
             if (GlobalMemoryStatusEx(&m))
             {
@@ -85,7 +79,6 @@ class SystemCheckWidget : public Widget
                 ramUsedGB  = (m.ullTotalPhys - m.ullAvailPhys) / 1073741824.0;
                 ramPct     = (float)m.dwMemoryLoad;
             }
-            // Disco C:
             ULARGE_INTEGER avail, total, freeB;
             if (GetDiskFreeSpaceExA("C:\\", &avail, &total, &freeB) && total.QuadPart > 0)
             {
@@ -93,7 +86,6 @@ class SystemCheckWidget : public Widget
                 diskUsedGB  = (total.QuadPart - freeB.QuadPart) / 1073741824.0;
                 diskPct     = 100.0f * (float)(diskUsedGB / diskTotalGB);
             }
-            // Bateria
             SYSTEM_POWER_STATUS sps;
             if (GetSystemPowerStatus(&sps))
             {
@@ -118,7 +110,6 @@ class SystemCheckWidget : public Widget
 
         void sample()
         {
-            // CPU
             std::ifstream s("/proc/stat"); std::string tag;
             unsigned long long u, n, sy, id, io, ir, so, st;
             if (s >> tag >> u >> n >> sy >> id >> io >> ir >> so >> st)
@@ -128,7 +119,6 @@ class SystemCheckWidget : public Widget
                 if (prevTotal != 0 && dT > 0) cpuPct = 100.0f * (1.0f - (float)dI / (float)dT);
                 prevIdle = idleAll; prevTotal = total;
             }
-            // RAM
             std::ifstream mi("/proc/meminfo"); std::string k, unit; double v, tot = 0, av = 0;
             while (mi >> k >> v >> unit)
             {
@@ -140,7 +130,6 @@ class SystemCheckWidget : public Widget
                 ramTotalGB = tot / 1048576.0; ramUsedGB = (tot - av) / 1048576.0;
                 ramPct = 100.0f * (float)((tot - av) / tot);
             }
-            // Disco /
             struct statvfs d;
             if (statvfs("/", &d) == 0)
             {
