@@ -11,6 +11,7 @@ endif()
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
 include(FetchContent)
+set(CMAKE_TLS_VERIFY OFF)
 FetchContent_Declare(
     raylib
     URL https://github.com/raysan5/raylib/archive/refs/tags/5.0.tar.gz
